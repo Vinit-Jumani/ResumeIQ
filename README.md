@@ -110,3 +110,4 @@ OCR requires both `pytesseract` (in `requirements.txt`) and Tesseract OCR instal
 ## Project Documentation
 
 See [PROJECT_REPORT.md](PROJECT_REPORT.md) and [PROJECT_REPORT.docx](PROJECT_REPORT.docx) for full MCA capstone documentation covering system architecture, ER diagram, module descriptions, workflow diagrams, testing results, limitations, and demonstration workflow.
+"# ResumeIQ" 
