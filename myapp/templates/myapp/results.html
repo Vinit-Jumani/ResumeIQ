@@ -1,0 +1,235 @@
+{% extends 'myapp/base.html' %}
+{% block title %}Analysis Report | ResumeIQ{% endblock %}
+{% block breadcrumb %}Analysis Report{% endblock %}
+{% block content %}
+<div class="report-header">
+  <div>
+    <div class="eyebrow">COMPLETED ANALYSIS <span class="eyebrow-line"></span></div>
+    <h1 class="page-title">Analysis Report</h1>
+    <p class="page-subtitle">{{ record.resume_filename|default:'Uploaded Resume' }} · {{ record.created_at|date:'d M Y, H:i' }} · {{ record.get_analysis_mode_display }}</p>
+  </div>
+  <a class="btn btn-outline" href="{% url 'analyzer' %}">＋ New Analysis</a>
+</div>
+
+<div class="report-tabs">
+  <a class="active" href="{% url 'history_detail' record.id %}">Overview</a>
+  <a href="#profile-overview">Extracted Profile</a>
+  <a href="#score-breakdown">Health Breakdown</a>
+  {% if mode == 'job_match' %}<a href="#job-match-details">Job Match Details</a>{% endif %}
+</div>
+
+<div class="score-grid">
+  <article class="score-card score-primary">
+    <span class="score-label">RESUME HEALTH SCORE</span>
+    <div class="score-value">{{ ats_score }}<small>/100</small></div>
+    <div class="score-meter"><i style="width:{{ ats_score }}%"></i></div>
+    <p>Transparent ResumeIQ completeness heuristic; not an official ATS vendor score.</p>
+  </article>
+  {% if mode == 'job_match' %}
+  <article class="score-card">
+    <span class="score-label">JOB MATCH ESTIMATE</span>
+    <div class="score-value">{{ overall|floatformat:1 }}<small>%</small></div>
+    <div class="score-meter"><i style="width:{{ overall }}%"></i></div>
+    <p>65% keyword skill coverage + 35% semantic similarity.</p>
+  </article>
+  <article class="score-card">
+    <span class="score-label">KEYWORD COVERAGE</span>
+    <div class="score-value">{{ keyword_score|floatformat:1 }}<small>%</small></div>
+    <p>Recognized job skills detected in your resume.</p>
+  </article>
+  <article class="score-card">
+    <span class="score-label">SEMANTIC SIMILARITY</span>
+    <div class="score-value">{{ semantic_score|floatformat:1 }}<small>%</small></div>
+    <p>Embedding similarity via Sentence Transformers.</p>
+  </article>
+  {% else %}
+  <article class="score-card">
+    <span class="score-label">SKILLS DETECTED</span>
+    <div class="score-value">{{ data.skills|length }}<small> skills</small></div>
+    <p>Technical skills identified by rule-based matching.</p>
+  </article>
+  <article class="score-card">
+    <span class="score-label">PROFILE LINKS</span>
+    <div class="score-value">{{ profile_link_count|default:0 }}<small> found</small></div>
+    <p>Hyperlinks and profile URLs detected.</p>
+  </article>
+  <article class="score-card">
+    <span class="score-label">REPORT MODE</span>
+    <div class="score-value text-score">Health Check</div>
+    <p>General resume quality &amp; structure review.</p>
+  </article>
+  {% endif %}
+</div>
+
+<div class="report-layout">
+  <div class="report-main">
+    <section class="surface-card report-section" id="profile-overview">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">PROFILE OVERVIEW</span>
+          <h2>Extracted Information</h2>
+          <p>Verify these extracted fields against your original document.</p>
+        </div>
+        <a class="inline-link" href="{% url 'parser_report' %}">Full parser view →</a>
+      </div>
+      <div class="detail-grid">
+        <div><small>Candidate name</small><b>{{ data.name|default:'Not detected' }}</b></div>
+        <div><small>Email address</small><b>{{ data.email|default:'Not detected' }}</b></div>
+        <div><small>Phone number</small><b>{{ data.phone|default:'Not detected' }}</b></div>
+        <div><small>Education</small><b>{{ data.education|join:', '|default:'Not detected' }}</b></div>
+        <div><small>LinkedIn</small><b>{{ data.linkedin|default:'Not detected' }}</b></div>
+        <div><small>GitHub</small><b>{{ data.github|default:'Not detected' }}</b></div>
+      </div>
+      {% if data.links %}
+      <div class="subsection-title">Detected Hyperlinks <span>{{ data.links|length }} found</span></div>
+      <div class="chips">
+        {% for link in data.links %}
+        <a class="skill-chip" href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label|default:link.url }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="subsection-title">Technical Skills <span>{{ data.skills|length }} detected</span></div>
+      <div class="chips">
+        {% for s in data.skills %}
+        <span class="skill-chip">{{ s }}</span>
+        {% empty %}
+        <span class="muted">No skills from the current skills dictionary were detected.</span>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if analysis_warnings %}
+    <section class="surface-card report-section">
+      <div class="card-heading"><div><span class="section-kicker">ANALYSIS NOTES</span><h2>Scoring Limitations for This Run</h2></div></div>
+      <div class="check-results">
+        {% for warning in analysis_warnings %}
+        <div><span class="check-bullet warn">!</span><span>{{ warning }}</span></div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if data.extraction_warnings %}
+    <section class="surface-card report-section">
+      <div class="card-heading"><div><span class="section-kicker">PARSER REVIEW</span><h2>Items to Verify</h2><p>Automatic extraction can miss elements in multi-column or image-based layouts.</p></div></div>
+      <div class="check-results">
+        {% for warning in data.extraction_warnings %}
+        <div><span class="check-bullet warn">!</span><span>{{ warning }}</span></div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="surface-card report-section" id="score-breakdown">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">SCORING DETAILS</span>
+          <h2>100-Point Resume Health Breakdown</h2>
+          <p>Transparent academic rubric explaining why points were awarded or deducted. Not an official commercial ATS score.</p>
+        </div>
+      </div>
+      <div class="score-breakdown">
+        {% for item in ats_breakdown.categories %}
+        <div class="breakdown-row">
+          <span>{{ item.name }}</span>
+          <b>{{ item.earned|floatformat:1 }} / {{ item.out_of }}</b>
+          <div class="breakdown-track"><i style="width:{% widthratio item.earned item.out_of 100 %}%"></i></div>
+          {% if item.reason %}<div class="breakdown-reason">{{ item.reason }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if ats_breakdown.recommendations %}
+    <section class="surface-card report-section">
+      <div class="card-heading"><div><span class="section-kicker">ACTIONABLE IMPROVEMENTS</span><h2>Tailored Recommendations</h2><p>Specific suggestions derived from what was detected in your resume.</p></div></div>
+      <div class="check-results">
+        {% for rec in ats_breakdown.recommendations %}
+        <div><span class="check-bullet">→</span><span>{{ rec }}</span></div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="surface-card report-section">
+      <div class="card-heading"><div><span class="section-kicker">RESUME QUALITY</span><h2>Health Checklist</h2><p>Rule-based verification signals across key resume sections.</p></div></div>
+      <div class="check-results">
+        {% for item in ats_feedback %}
+        <div>
+          {% if '⚠' in item %}
+            <span class="check-bullet warn">!</span><span>{{ item|cut:'⚠ ' }}</span>
+          {% else %}
+            <span class="check-bullet">✓</span><span>{{ item|cut:'✓ ' }}</span>
+          {% endif %}
+        </div>
+        {% empty %}
+        <p class="muted">No checklist feedback available.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if mode == 'job_match' %}
+    <section class="surface-card report-section" id="job-match-details">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">ROLE ALIGNMENT</span>
+          <h2>Job Description Skill Comparison</h2>
+          <p>Skills detected in your resume compared honestly against the job description.</p>
+        </div>
+        <a class="inline-link" href="{% url 'job_report' %}">Full match report →</a>
+      </div>
+      {% if job_insights %}
+      <p class="muted" style="margin-top:0; margin-bottom:14px; color:var(--ink-soft);"><strong>Summary:</strong> {{ job_insights.summary }}</p>
+      {% endif %}
+      <div class="skill-compare">
+        <div>
+          <h3>Matched Skills <span>{{ matching|length }}</span></h3>
+          <div class="chips">
+            {% for s in matching %}<span class="skill-chip positive">{{ s }}</span>{% empty %}<span class="muted">No matching skills detected.</span>{% endfor %}
+          </div>
+        </div>
+        <div>
+          <h3>Missing Role Skills <span>{{ missing|length }}</span></h3>
+          <div class="chips">
+            {% for s in missing %}<span class="skill-chip missing">{{ s }}</span>{% empty %}<span class="muted">No missing skills detected from the current dictionary.</span>{% endfor %}
+          </div>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="report-aside">
+    <section class="surface-card ai-report">
+      <div class="ai-report-head">
+        <span class="ai-mark">✦</span>
+        <div>
+          <span class="section-kicker">AI-ASSISTED REVIEW</span>
+          <h2>Gemini Career Insights</h2>
+        </div>
+      </div>
+      {% if ai_warning %}
+      <div class="warning-box">
+        <b>AI feedback unavailable</b>
+        <p>{{ ai_warning }}</p>
+        <small>All rule-based scores and recommendations on the left remain accurate and complete.</small>
+      </div>
+      {% endif %}
+      <div class="ai-copy">{{ ai_html|default:ai_text|linebreaksbr }}</div>
+    </section>
+
+    <section class="surface-card next-action">
+      <span class="section-kicker">RECOMMENDED NEXT STEP</span>
+      {% if request.session.last_analysis.history_id == record.id %}
+        <h3>Refine &amp; Export Resume</h3>
+        <p>Use the Resume Improver to clean wording and structure while preserving your original facts, then export to PDF or DOCX.</p>
+        <a class="btn btn-primary btn-full" href="{% url 'improve' %}">Open Resume Improver →</a>
+      {% else %}
+        <h3>Analyze Another Version</h3>
+        <p>This is a saved historical report. Upload your updated resume to generate a fresh score and improved draft.</p>
+        <a class="btn btn-primary btn-full" href="{% url 'analyzer' %}">New Analysis →</a>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

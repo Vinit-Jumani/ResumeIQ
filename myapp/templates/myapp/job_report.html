@@ -1,0 +1,84 @@
+{% extends 'myapp/base.html' %}
+{% block title %}Job Match Report | ResumeIQ{% endblock %}
+{% block breadcrumb %}Job Match{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <div>
+    <div class="eyebrow">ROLE ALIGNMENT <span class="eyebrow-line"></span></div>
+    <h1 class="page-title">Job Match Report</h1>
+    <p class="page-subtitle">{{ report.filename|default:'Latest Resume' }} · Comparison against target job description</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'analyzer' %}?mode=job_match">＋ New Job Comparison</a>
+</div>
+
+<div class="match-score-panel">
+  <div>
+    <span class="section-kicker">COMBINED JOB MATCH ESTIMATE</span>
+    <div class="match-score">{{ report.overall|floatformat:1 }}<small>%</small></div>
+    <p>Weighted estimate combining keyword skill coverage (65%) and Sentence Transformer semantic similarity (35%).</p>
+  </div>
+  <div class="match-bars">
+    <div><span>Keyword Skill Coverage</span><b>{{ report.keyword_score|floatformat:1 }}%</b></div>
+    <div class="bar-track"><i style="width:{{ report.keyword_score }}%"></i></div>
+    <div><span>Semantic Similarity</span><b>{{ report.semantic_score|floatformat:1 }}%</b></div>
+    <div class="bar-track violet"><i style="width:{{ report.semantic_score }}%"></i></div>
+  </div>
+</div>
+
+{% if report.job_insights %}
+<div class="surface-card report-section" style="margin-bottom:16px;">
+  <div class="card-heading">
+    <div>
+      <span class="section-kicker">MATCH EXPLANATION</span>
+      <h2>What This Score Means</h2>
+      <p>{{ report.job_insights.summary }}</p>
+    </div>
+  </div>
+  {% if report.job_insights.tips %}
+  <div class="check-results">
+    {% for tip in report.job_insights.tips %}
+    <div><span class="check-bullet">→</span><span>{{ tip }}</span></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="surface-card report-section">
+  <div class="card-heading">
+    <div>
+      <span class="section-kicker">SKILL COMPARISON</span>
+      <h2>Matched vs. Missing Role Skills</h2>
+      <p>ResumeIQ never claims missing skills on your behalf. Review gaps honestly before applying.</p>
+    </div>
+  </div>
+  <div class="skill-compare">
+    <div>
+      <h3>Matched Skills <span>{{ report.matching|length }}</span></h3>
+      <div class="chips">
+        {% for s in report.matching %}
+        <span class="skill-chip positive">{{ s }}</span>
+        {% empty %}
+        <p class="muted">No matching skills detected.</p>
+        {% endfor %}
+      </div>
+    </div>
+    <div>
+      <h3>Missing Job Skills <span>{{ report.missing|length }}</span></h3>
+      <div class="chips">
+        {% for s in report.missing %}
+        <span class="skill-chip missing">{{ s }}</span>
+        {% empty %}
+        <p class="muted">No missing skills detected from the current dictionary.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-info">
+  <span class="info-icon">i</span>
+  <span><b>Interpret Job Match as guidance</b>Keyword coverage reflects skills recognized in the ResumeIQ dictionary, and semantic similarity uses all-MiniLM-L6-v2 embeddings. Neither score guarantees recruiter shortlisting.</span>
+  <a href="{% url 'parser_report' %}">View parsed resume →</a>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends 'myapp/base.html' %}
+{% block title %}Job Descriptions | ResumeIQ{% endblock %}
+{% block breadcrumb %}Job Descriptions{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <div>
+    <div class="eyebrow">ROLE LIBRARY <span class="eyebrow-line"></span></div>
+    <h1 class="page-title">Job Descriptions</h1>
+    <p class="page-subtitle">Save target job descriptions in your browser session so you can reuse them in Job Match analyses.</p>
+  </div>
+  <a class="btn btn-outline" href="{% url 'analyzer' %}?mode=job_match">Go to Job Match →</a>
+</div>
+
+<div class="jobs-layout">
+  <section class="surface-card form-card">
+    <div class="card-heading">
+      <div>
+        <span class="section-kicker">ADD A ROLE</span>
+        <h2>Save Job Description</h2>
+        <p>Stored locally in your browser session.</p>
+      </div>
+    </div>
+    <form method="post" class="stack-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save">
+      <label>Role Title
+        <input type="text" name="title" maxlength="100" placeholder="e.g. Junior Python / Django Developer" required>
+      </label>
+      <label>Job Description
+        <textarea name="description" rows="10" maxlength="12000" placeholder="Paste required skills, responsibilities, and qualifications..." required></textarea>
+      </label>
+      <button class="btn btn-primary" type="submit">Save Job Description →</button>
+    </form>
+  </section>
+
+  <section class="surface-card saved-jobs">
+    <div class="card-heading">
+      <div>
+        <span class="section-kicker">SAVED ROLES</span>
+        <h2>Your Job Library</h2>
+        <p>{{ saved_jobs|length }} saved description{{ saved_jobs|length|pluralize }}</p>
+      </div>
+    </div>
+    {% for job in saved_jobs %}
+    <article class="saved-job">
+      <div class="saved-job-icon">JD</div>
+      <div style="flex:1; min-width:0;">
+        <b>{{ job.title }}</b>
+        <p>{{ job.description|truncatechars:180 }}</p>
+        <div style="display:flex; gap:10px; align-items:center; margin-top:6px;">
+          <a class="inline-link" href="{% url 'analyzer' %}?mode=job_match">Use in Analyzer →</a>
+          <form method="post" style="margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="index" value="{{ forloop.counter0 }}">
+            <button type="submit" class="btn btn-outline btn-small">Remove</button>
+          </form>
+        </div>
+      </div>
+    </article>
+    {% empty %}
+    <div class="empty-inline">
+      <span>▧</span>
+      <b>No saved job descriptions</b>
+      <p>Add a role on the left to reuse it whenever you compare resumes.</p>
+    </div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

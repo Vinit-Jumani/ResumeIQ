@@ -1,0 +1,89 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8fc">
+  <title>{% block title %}ResumeIQ | Understand Your Resume. Improve Your Opportunities.{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'myapp/style.css' %}">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{% url 'home' %}">
+      <span class="brand-mark">R</span>
+      <span class="brand-copy">ResumeIQ<small>AI Resume Intelligence</small></span>
+    </a>
+    <div class="workspace-switch">
+      <span class="workspace-avatar">W</span>
+      <span><b>Personal workspace</b><small>Browser session storage</small></span>
+    </div>
+    <div class="nav-section-label">WORKSPACE</div>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}"><span class="nav-icon">▦</span>Overview</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'analyzer' %}active{% endif %}" href="{% url 'analyzer' %}"><span class="nav-icon">＋</span>Resume Analyzer</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'job_report' %}active{% endif %}" href="{% url 'job_report' %}"><span class="nav-icon">◎</span>Job Match</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'health_report' %}active{% endif %}" href="{% url 'health_report' %}"><span class="nav-icon">◉</span>Resume Health</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'improve' %}active{% endif %}" href="{% url 'improve' %}"><span class="nav-icon">✧</span>Resume Improver</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'parser_report' %}active{% endif %}" href="{% url 'parser_report' %}"><span class="nav-icon">▤</span>Resume Parser</a>
+    </nav>
+    <div class="nav-section-label nav-section-spaced">MANAGE &amp; LEARN</div>
+    <nav class="main-nav" aria-label="Secondary navigation">
+      <a class="nav-link {% if request.resolver_match.url_name == 'history_page' or request.resolver_match.url_name == 'history_detail' %}active{% endif %}" href="{% url 'history_page' %}"><span class="nav-icon">◷</span>Analysis History</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'job_descriptions' %}active{% endif %}" href="{% url 'job_descriptions' %}"><span class="nav-icon">▧</span>Job Descriptions</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'how_it_works' %}active{% endif %}" href="{% url 'how_it_works' %}"><span class="nav-icon">ⓘ</span>About ResumeIQ</a>
+    </nav>
+    <div class="sidebar-spacer"></div>
+    <div class="sidebar-note">
+      <div class="note-icon">✦</div>
+      <b>Ready to review a resume?</b>
+      <p>Upload a PDF or DOCX for explainable health checks and role matching.</p>
+      <a href="{% url 'analyzer' %}">Start a new analysis →</a>
+    </div>
+    <nav class="main-nav bottom-nav">
+      <a class="nav-link {% if request.resolver_match.url_name == 'workspace_settings' %}active{% endif %}" href="{% url 'workspace_settings' %}"><span class="nav-icon">⚙</span>Privacy &amp; Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="footer-status"></span> Local Django Workspace
+      <small>ResumeIQ · MCA Capstone</small>
+    </div>
+  </aside>
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu" id="menuToggle" type="button" aria-label="Toggle navigation">☰</button>
+      <div class="breadcrumb"><span>RESUMEIQ</span><i>/</i><b>{% block breadcrumb %}Overview{% endblock %}</b></div>
+      <div class="topbar-actions">
+        <span class="secure-label"><span>●</span> Private browser session</span>
+        <div class="top-avatar" title="ResumeIQ Workspace">IQ</div>
+      </div>
+    </header>
+    <section class="page-content">
+      {% if messages %}
+      <div class="messages" role="status">
+        {% for message in messages %}
+        <div class="message {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </section>
+    <footer class="app-footer">
+      <span><strong>ResumeIQ</strong> — Understand Your Resume. Improve Your Opportunities.</span>
+      <span>Rule-based parsing &amp; scoring · Optional Gemini AI feedback</span>
+      <span>MCA Capstone Project · 2026</span>
+    </footer>
+  </main>
+</div>
+<script>
+const menuToggle = document.getElementById('menuToggle'), sidebar = document.getElementById('sidebar');
+if (menuToggle && sidebar) {
+  menuToggle.addEventListener('click', () => sidebar.classList.toggle('sidebar-open'));
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,168 @@
+{% extends 'myapp/base.html' %}
+{% block title %}Resume Improver | ResumeIQ{% endblock %}
+{% block breadcrumb %}Resume Improver{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <div>
+    <div class="eyebrow">CONSERVATIVE RESUME EDITOR <span class="eyebrow-line"></span></div>
+    <h1 class="page-title">Refine &amp; Export Your Resume</h1>
+    <p class="page-subtitle">Organize and clarify your existing resume details without inventing employers, dates, skills, or achievements.</p>
+  </div>
+  <a class="btn btn-outline" href="{% url 'analyzer' %}">Analyze Another Resume</a>
+</div>
+
+{% if not improved %}
+<section class="surface-card improve-start">
+  <div class="feature-icon violet" style="width:42px;height:42px;border-radius:10px;background:var(--violet-soft);color:var(--violet);display:grid;place-items:center;font-size:18px;">✧</div>
+  <h2>Ready to prepare your improved resume draft</h2>
+  <p>ResumeIQ uses your uploaded resume as the single source of truth. Original contact details, links, education, and project URLs are preserved automatically. If Gemini AI is unavailable, a clean source-preserving draft is generated locally.</p>
+  <form method="post" id="improveForm">
+    {% csrf_token %}
+    <button class="btn btn-primary btn-large" type="submit" id="improveBtn">Generate Improved Draft <span>→</span></button>
+  </form>
+  <div class="processing-panel" id="improveLoading" hidden>
+    <span class="spinner"></span>
+    <div>
+      <b>Preparing your structured resume draft…</b>
+      <small>Polishing wording and verifying preserved contact details and links.</small>
+    </div>
+  </div>
+</section>
+{% else %}
+<div class="improve-toolbar">
+  <div>
+    <span class="section-kicker">PREVIEW BEFORE DOWNLOAD</span>
+    <h2>Structured Resume Draft</h2>
+  </div>
+  <div class="download-actions">
+    <form method="post" id="regenForm">
+      {% csrf_token %}
+      <button class="btn btn-outline" type="submit" id="regenBtn">↻ Regenerate</button>
+    </form>
+    <form method="post" action="{% url 'download_improved' 'docx' %}">
+      {% csrf_token %}
+      <button class="btn btn-outline" type="submit">Download DOCX ↓</button>
+    </form>
+    <form method="post" action="{% url 'download_improved' 'pdf' %}">
+      {% csrf_token %}
+      <button class="btn btn-primary" type="submit">Download PDF ↓</button>
+    </form>
+  </div>
+</div>
+
+{% if ai_fallback %}
+<div class="warning-box">
+  <b>Source-Preserving Local Draft</b>
+  <p>Gemini AI rewriting was temporarily unavailable, so ResumeIQ structured your extracted resume directly without modifying facts. Verify the preview below before exporting.</p>
+</div>
+{% endif %}
+
+<div class="surface-card improved-content">
+  <div class="resume-contact-preview">
+    <h1>{{ improved.name|default:'Candidate Name' }}</h1>
+    {% if improved.phone or improved.location %}
+    <p>{{ improved.phone }}{% if improved.phone and improved.location %} · {% endif %}{{ improved.location }}</p>
+    {% endif %}
+    <p>
+      {% if improved.email %}<a href="mailto:{{ improved.email }}">{{ improved.email }}</a>{% endif %}
+      {% if improved.linkedin %}{% if improved.email %} · {% endif %}<a href="{{ improved.linkedin }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>{% endif %}
+      {% if improved.github %}{% if improved.email or improved.linkedin %} · {% endif %}<a href="{{ improved.github }}" target="_blank" rel="noopener noreferrer">GitHub</a>{% endif %}
+      {% if improved.website %}{% if improved.email or improved.linkedin or improved.github %} · {% endif %}<a href="{{ improved.website }}" target="_blank" rel="noopener noreferrer">Portfolio</a>{% endif %}
+    </p>
+  </div>
+
+  {% if improved.professional_summary %}
+  <h2>Professional Summary</h2>
+  <p>{{ improved.professional_summary }}</p>
+  {% endif %}
+
+  {% if improved.technical_skills %}
+  <h2>Technical Skills</h2>
+  <div class="chips" style="margin-bottom:10px;">
+    {% for s in improved.technical_skills %}<span class="skill-chip">{{ s }}</span>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if improved.experience_training %}
+  <h2>Experience &amp; Training</h2>
+  {% for item in improved.experience_training %}
+    {% if item.role or item.company or item.dates %}
+      <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-top:10px;">
+        <h3 style="margin:0;">{{ item.role }}{% if item.role and item.company %} — {% endif %}{{ item.company }}</h3>
+        {% if item.dates %}<span class="muted" style="font-style:italic; white-space:nowrap;">{{ item.dates }}</span>{% endif %}
+      </div>
+      {% if item.description %}
+      <ul>{% for d in item.description %}<li>{{ d }}</li>{% endfor %}</ul>
+      {% endif %}
+    {% else %}
+      <p>{{ item }}</p>
+    {% endif %}
+  {% endfor %}
+  {% endif %}
+
+  {% if improved.projects %}
+  <h2>Projects</h2>
+  {% for project in improved.projects %}
+    <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-top:12px;">
+      <h3 style="margin:0;">{{ project.name }}</h3>
+      <span style="white-space:nowrap; font-size:12.5px;">
+        {% if project.github %}<a class="inline-link" href="{{ project.github }}" target="_blank" rel="noopener noreferrer">GitHub</a>{% endif %}
+        {% if project.github and project.demo %} | {% endif %}
+        {% if project.demo %}<a class="inline-link" href="{{ project.demo }}" target="_blank" rel="noopener noreferrer">Live Demo</a>{% endif %}
+      </span>
+    </div>
+    {% if project.technologies %}<p style="margin:4px 0;"><b>Tech Stack:</b> {{ project.technologies|join:', ' }}</p>{% endif %}
+    {% if project.description %}
+    <ul>{% for d in project.description %}<li>{{ d }}</li>{% endfor %}</ul>
+    {% endif %}
+  {% endfor %}
+  {% endif %}
+
+  {% if improved.education %}
+  <h2>Education</h2>
+  {% for e in improved.education %}
+    {% if e.degree or e.institution %}
+      <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-top:8px;">
+        <p style="margin:0; font-weight:600; color:var(--ink);">{{ e.degree }}{% if e.grade and e.grade not in e.degree %} ({{ e.grade }}){% endif %}</p>
+        {% if e.dates %}<span class="muted" style="font-style:italic; white-space:nowrap;">{{ e.dates }}</span>{% endif %}
+      </div>
+      {% if e.institution %}<p class="muted" style="margin:2px 0 6px;">{{ e.institution }}</p>{% endif %}
+    {% else %}
+      <p>{{ e }}</p>
+    {% endif %}
+  {% endfor %}
+  {% endif %}
+
+  {% if improved.certifications %}
+  <h2>Certifications</h2>
+  <ul>{% for c in improved.certifications %}<li>{{ c }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if improved.languages %}
+  <h2>Languages</h2>
+  <p>{{ improved.languages|join:', ' }}</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const improveForm = document.getElementById('improveForm');
+if (improveForm) {
+  improveForm.addEventListener('submit', () => {
+    const btn = document.getElementById('improveBtn');
+    const panel = document.getElementById('improveLoading');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner small"></span> Generating…'; }
+    if (panel) panel.hidden = false;
+  });
+}
+const regenForm = document.getElementById('regenForm');
+if (regenForm) {
+  regenForm.addEventListener('submit', () => {
+    const btn = document.getElementById('regenBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Regenerating…'; }
+  });
+}
+</script>
+{% endblock %}

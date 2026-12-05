@@ -1,0 +1,77 @@
+{% extends 'myapp/base.html' %}
+{% block title %}About ResumeIQ | How It Works{% endblock %}
+{% block breadcrumb %}About ResumeIQ{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <div>
+    <div class="eyebrow">ABOUT RESUMEIQ <span class="eyebrow-line"></span></div>
+    <h1 class="page-title">Understand Your Resume. Improve Your Opportunities.</h1>
+    <p class="page-subtitle">ResumeIQ is an MCA final-year capstone project designed to deliver transparent resume parsing, realistic health scoring, semantic job matching, and source-preserving resume improvement.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'analyzer' %}">Analyze My Resume <span>→</span></a>
+</div>
+
+<section class="how-hero surface-card">
+  <div>
+    <span class="section-kicker">SYSTEM METHODOLOGY</span>
+    <h2>How ResumeIQ evaluates resumes responsibly</h2>
+    <p>Instead of presenting a mysterious black-box percentage, ResumeIQ separates <strong>Resume Health</strong> (structure, completeness, evidence, and readability) from <strong>Job Match</strong> (skill keyword coverage plus semantic similarity). Rule-based extraction and local embeddings operate independently of external AI so the application stays responsive and usable at all times.</p>
+  </div>
+  <div class="how-hero-mark">R<span>IQ</span></div>
+</section>
+
+<div class="how-section-heading">
+  <span class="section-kicker">WORKFLOW</span>
+  <h2>Four Steps From Upload to Export</h2>
+  <p>A complete end-to-end pipeline built on Django, PyMuPDF, Sentence Transformers, ReportLab, python-docx, and Google Gemini.</p>
+</div>
+
+<div class="how-steps-grid">
+  <article class="how-step">
+    <span class="how-step-number">01</span>
+    <div class="how-step-icon">↑</div>
+    <h3>Upload PDF or DOCX</h3>
+    <p>Extracts selectable text, tables, headers, and embedded hyperlink annotations, with optional Tesseract OCR fallback for scanned PDFs.</p>
+  </article>
+  <article class="how-step">
+    <span class="how-step-number">02</span>
+    <div class="how-step-icon">◉</div>
+    <h3>Evaluate Resume Health</h3>
+    <p>Scores 10 weighted categories out of 100 based on evidence, measurable impact, projects, and structure—never awarding full points for headings alone.</p>
+  </article>
+  <article class="how-step">
+    <span class="how-step-number">03</span>
+    <div class="how-step-icon">◎</div>
+    <h3>Match Job Descriptions</h3>
+    <p>Compares detected resume skills with job requirements using canonical keyword coverage (65%) and all-MiniLM-L6-v2 semantic similarity (35%).</p>
+  </article>
+  <article class="how-step">
+    <span class="how-step-number">04</span>
+    <div class="how-step-icon">✧</div>
+    <h3>Improve &amp; Export</h3>
+    <p>Refines wording via Gemini (or a local source-preserving draft if AI is offline) while keeping real contact details, URLs, and projects intact for PDF/DOCX download.</p>
+  </article>
+</div>
+
+<div class="how-two-col">
+  <section class="surface-card">
+    <span class="section-kicker">CORE MODULES</span>
+    <h2>What is included in ResumeIQ</h2>
+    <ul class="how-feature-list">
+      <li><b>Resume Parser</b><span>Inspect detected contact fields, URLs, skills, education, projects, and training lines.</span></li>
+      <li><b>Resume Health (0–100)</b><span>Transparent category scores with clear deduction notes and tailored improvement steps.</span></li>
+      <li><b>Job Match Report</b><span>Matched skills, missing role skills, keyword coverage, semantic similarity, and alignment tips.</span></li>
+      <li><b>Resume Improver</b><span>Preview-ready structured draft and formatted PDF/DOCX export with clickable hyperlinks.</span></li>
+      <li><b>Analysis History</b><span>Session-scoped report storage in SQLite with full historical drill-down.</span></li>
+    </ul>
+  </section>
+
+  <section class="how-note-card">
+    <span class="section-kicker">IMPORTANT LIMITATIONS</span>
+    <h2>Guidance, not an official ATS decision</h2>
+    <p>The Resume Health score is an academic project heuristic—it is not an official score from commercial ATS software (such as Workday, Greenhouse, or Taleo). Job Match depends on our curated technical skills dictionary and embedding similarity.</p>
+    <p>Optional Gemini feedback requires network access and valid API quota. Always verify extracted fields, dates, and exported documents manually before submitting job applications.</p>
+    <a href="{% url 'analyzer' %}" class="btn btn-primary">Start Your Analysis <span>→</span></a>
+  </section>
+</div>
+{% endblock %}

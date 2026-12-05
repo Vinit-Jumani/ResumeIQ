@@ -1,0 +1,195 @@
+{% extends 'myapp/base.html' %}
+{% block title %}ResumeIQ | Understand Your Resume. Improve Your Opportunities.{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
+{% block content %}
+<section class="home-intro">
+  <div class="home-intro-copy">
+    <div class="eyebrow">RESUMEIQ PLATFORM <span class="eyebrow-line"></span></div>
+    <h1>Understand Your Resume. Improve Your Opportunities.</h1>
+    <p class="home-tagline">AI-Powered Resume Analysis, Explainable Health Scoring &amp; Job Alignment</p>
+    <p>ResumeIQ extracts structured details from your PDF or DOCX resume, evaluates structure and content quality with a transparent 100-point rubric, compares your skills against target job descriptions, and prepares cleaner, ATS-friendly resume drafts.</p>
+    <div class="home-intro-actions">
+      <a class="btn btn-primary btn-large" href="{% url 'analyzer' %}">Analyze My Resume <span>→</span></a>
+      <a class="home-text-link" href="{% url 'how_it_works' %}">How It Works <span>→</span></a>
+    </div>
+  </div>
+  <div class="home-intro-steps">
+    <div><span>01</span><b>Upload PDF or DOCX</b><small>Extracts text, links, sections, and scanned pages (with optional OCR).</small></div>
+    <div><span>02</span><b>Review Health &amp; Match</b><small>Inspect a transparent 100-point breakdown and semantic job alignment.</small></div>
+    <div><span>03</span><b>Improve &amp; Export</b><small>Generate a source-preserving draft and download as PDF or DOCX.</small></div>
+  </div>
+</section>
+
+<div class="home-features-grid">
+  <article class="feature-tile">
+    <span class="metric-icon blue">▤</span>
+    <h3>Structured Resume Parser</h3>
+    <p>Detects contact details, profile URLs, technical skills, education, projects, certifications, and training/experience sections.</p>
+  </article>
+  <article class="feature-tile">
+    <span class="metric-icon green">◉</span>
+    <h3>Explainable Resume Health</h3>
+    <p>Evaluates completeness, evidence, measurable impact, and readability across 10 weighted categories—with clear deduction reasons.</p>
+  </article>
+  <article class="feature-tile">
+    <span class="metric-icon violet">◎</span>
+    <h3>Semantic Job Matching</h3>
+    <p>Combines exact skill coverage with Sentence Transformer semantic similarity to highlight matched skills and missing role gaps.</p>
+  </article>
+</div>
+
+<div class="welcome-row dashboard-welcome">
+  <div>
+    <div class="eyebrow">YOUR WORKSPACE <span class="eyebrow-line"></span></div>
+    <h2 class="page-title">Overview Dashboard</h2>
+    <p class="page-subtitle">Real activity and scores from analyses completed in this browser session.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'analyzer' %}"><span>＋</span> New Analysis</a>
+</div>
+
+<div class="metric-grid">
+  <article class="metric-card">
+    <div class="metric-top"><span>Total Resumes Analyzed</span><span class="metric-icon blue">▤</span></div>
+    <div class="metric-value">{{ recent_count }}</div>
+    <div class="metric-foot">{{ health_count }} health · {{ job_count }} job match</div>
+  </article>
+  <article class="metric-card">
+    <div class="metric-top"><span>Latest Analysis</span><span class="metric-icon amber">◷</span></div>
+    {% if latest_record %}
+      <div class="metric-value metric-text" title="{{ latest_record.resume_filename|default:'Resume upload' }}">{{ latest_record.resume_filename|default:'Resume upload' }}</div>
+      <div class="metric-foot">{{ latest_record.get_analysis_mode_display }} · {{ latest_record.created_at|date:'d M, H:i' }}</div>
+    {% else %}
+      <div class="metric-value metric-text">None yet</div>
+      <div class="metric-foot">Upload a resume to begin</div>
+    {% endif %}
+  </article>
+  <article class="metric-card">
+    <div class="metric-top"><span>Latest Resume Health</span><span class="metric-icon green">◉</span></div>
+    {% if latest_record %}
+      <div class="metric-value">{{ latest_record.ats_score }}<small>/100</small></div>
+      <div class="metric-foot">Session avg: {{ avg_health }}/100</div>
+    {% else %}
+      <div class="metric-value">—<small>/100</small></div>
+      <div class="metric-foot">Awaiting first analysis</div>
+    {% endif %}
+  </article>
+  <article class="metric-card">
+    <div class="metric-top"><span>Latest Job Match</span><span class="metric-icon violet">◎</span></div>
+    {% if latest_job_record %}
+      <div class="metric-value">{{ latest_job_record.overall_match_score|floatformat:1 }}<small>%</small></div>
+      <div class="metric-foot">Avg across {{ job_count }} comparison{{ job_count|pluralize }}: {{ avg_match }}%</div>
+    {% else %}
+      <div class="metric-value">—<small>%</small></div>
+      <div class="metric-foot">Run a Job Match to compare</div>
+    {% endif %}
+  </article>
+</div>
+
+<div class="dashboard-grid">
+  <section class="surface-card activity-card">
+    <div class="card-heading">
+      <div>
+        <span class="section-kicker">ACTIVITY</span>
+        <h2>Recent Analysis History</h2>
+        <p>Reopen your latest completed resume reports.</p>
+      </div>
+      <a class="inline-link" href="{% url 'history_page' %}">View all history →</a>
+    </div>
+    {% if recent_records %}
+      <div class="activity-list">
+        {% for r in recent_records %}
+        <a class="activity-item" href="{% url 'history_detail' r.id %}">
+          <span class="file-icon">{% if r.analysis_mode == 'job_match' %}JD{% else %}CV{% endif %}</span>
+          <span class="activity-name">
+            <b>{{ r.resume_filename|default:'Resume upload' }}</b>
+            <small>{{ r.candidate_name|default:'Candidate profile' }} · {{ r.created_at|date:'d M Y, H:i' }}</small>
+          </span>
+          <span class="activity-type">{{ r.get_analysis_mode_display }}</span>
+          <span class="activity-score">
+            {{ r.ats_score }}<small>/100</small>
+            {% if r.analysis_mode == 'job_match' %} · {{ r.overall_match_score|floatformat:0 }}<small>%</small>{% endif %}
+          </span>
+          <span class="activity-arrow">↗</span>
+        </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-dashboard">
+        <div class="empty-illustration">▤</div>
+        <h3>No analyses recorded yet</h3>
+        <p>Upload your first PDF or DOCX resume to see real extracted profile data, Resume Health breakdowns, and job alignment insights here.</p>
+        <a class="btn btn-primary" href="{% url 'analyzer' %}">Analyze My Resume →</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <aside class="dashboard-side">
+    <section class="surface-card quick-card">
+      <div class="card-heading"><div><span class="section-kicker">QUICK ACTIONS</span><h2>Jump to a module</h2></div></div>
+      <a class="quick-action" href="{% url 'analyzer' %}?mode=health_check"><span class="quick-icon green">◉</span><span><b>Run Health Check</b><small>Evaluate resume quality &amp; completeness</small></span><i>→</i></a>
+      <a class="quick-action" href="{% url 'analyzer' %}?mode=job_match"><span class="quick-icon blue">◎</span><span><b>Compare with a Job</b><small>Check skills &amp; semantic match</small></span><i>→</i></a>
+      <a class="quick-action" href="{% url 'job_descriptions' %}"><span class="quick-icon violet">▧</span><span><b>Job Description Library</b><small>Save roles for reuse</small></span><i>→</i></a>
+      <a class="quick-action" href="{% url 'improve' %}"><span class="quick-icon amber">✧</span><span><b>Resume Improver</b><small>Refine &amp; export PDF/DOCX</small></span><i>→</i></a>
+    </section>
+
+    <section class="insight-card">
+      <div class="insight-top"><span>TRANSPARENT SCORING</span><span class="insight-mark">IQ</span></div>
+      <h3>Built for honest, practical feedback.</h3>
+      <p>Rule-based heuristics and local embeddings always run independently, even when external AI services are unavailable.</p>
+      <a href="{% url 'how_it_works' %}">Learn how scoring works →</a>
+    </section>
+  </aside>
+</div>
+
+<div class="surface-card score-trend-card">
+  <div class="card-heading">
+    <div>
+      <span class="section-kicker">SCORE TRENDS</span>
+      <h2>Recent Analysis Trends</h2>
+      <p>Displayed when at least two analyses exist in this session so trends are meaningful.</p>
+    </div>
+    {% if has_trend_data %}<span class="record-count">Last {{ chart_points|length }} runs</span>{% endif %}
+  </div>
+  {% if has_trend_data %}
+    <div class="trend-chart" role="img" aria-label="Recent analysis score bars">
+      {% for point in chart_points %}
+      <div class="trend-column" title="{{ point.kind }} · Score {{ point.score|floatformat:1 }} (Health {{ point.health }}/100) on {{ point.label }}">
+        <div class="trend-value">{{ point.score|floatformat:0 }}</div>
+        <div class="trend-track"><i style="height:{{ point.score }}%"></i></div>
+        <small>{{ point.label }}</small>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="chart-legend">
+      <span><i class="legend-blue"></i> Primary report score (Health /100 or Job Match %)</span>
+      <span>Hover over any bar for details</span>
+    </div>
+  {% else %}
+    <div class="chart-empty">Complete at least two resume analyses in this session to view a real trend comparison.</div>
+  {% endif %}
+</div>
+
+<div class="concept-grid">
+  <article class="concept-card">
+    <span class="section-kicker">RESUME HEALTH</span>
+    <h3>Measures Resume Quality</h3>
+    <p>Evaluates completeness, contact details, section organization, project/experience evidence, measurable impact, and readable text out of 100. It is an internal project heuristic, not an official ATS vendor score.</p>
+  </article>
+  <article class="concept-card">
+    <span class="section-kicker">JOB MATCH</span>
+    <h3>Measures Role Alignment</h3>
+    <p>Compares your detected resume skills against a specific job description using keyword coverage (65%) and Sentence Transformer semantic similarity (35%) to highlight matched strengths and missing skills.</p>
+  </article>
+  <article class="concept-card">
+    <span class="section-kicker">AI-GENERATED FEEDBACK</span>
+    <h3>Optional Gemini Assistance</h3>
+    <p>When configured and reachable, Google Gemini provides written recommendations and source-preserving rewrites. If Gemini times out or is unavailable, all rule-based checks and exports keep working immediately.</p>
+  </article>
+</div>
+
+<div class="bottom-info">
+  <span class="info-icon">i</span>
+  <span><b>Privacy-first browser session storage</b>No login is required. Reports are scoped to your current browser session and original uploaded files are never stored on disk.</span>
+  <a href="{% url 'workspace_settings' %}">Privacy &amp; data settings →</a>
+</div>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends 'myapp/base.html' %}
+{% block title %}Resume Health Report | ResumeIQ{% endblock %}
+{% block breadcrumb %}Resume Health{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <div>
+    <div class="eyebrow">RESUME QUALITY REVIEW <span class="eyebrow-line"></span></div>
+    <h1 class="page-title">Resume Health Report</h1>
+    <p class="page-subtitle">{{ report.filename|default:'Latest Resume' }} · Detailed completeness and quality breakdown</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'analyzer' %}">＋ New Analysis</a>
+</div>
+
+<div class="health-hero">
+  <div class="health-score-ring" style="--score:{{ report.ats_score }}">
+    <div><b>{{ report.ats_score }}</b><small>out of 100</small></div>
+  </div>
+  <div>
+    <span class="section-kicker">EXPLAINABLE PROJECT HEURISTIC</span>
+    <h2>Your Resume Health Score</h2>
+    <p>Resume Health measures completeness, section structure, skills coverage, project/experience evidence, measurable impact, and text readability. It is a transparent ResumeIQ rubric, not an official ATS vendor score.</p>
+    <a class="inline-link" href="{% url 'parser_report' %}">Review extracted profile →</a>
+  </div>
+</div>
+
+{% if report.ats_breakdown.categories %}
+<div class="surface-card report-section" style="margin-bottom:16px;">
+  <div class="card-heading">
+    <div>
+      <span class="section-kicker">CATEGORY SCORING</span>
+      <h2>Score Breakdown &amp; Deduction Reasons</h2>
+      <p>See exactly where points were earned or deducted.</p>
+    </div>
+  </div>
+  <div class="score-breakdown">
+    {% for item in report.ats_breakdown.categories %}
+    <div class="breakdown-row">
+      <span>{{ item.name }}</span>
+      <b>{{ item.earned|floatformat:1 }} / {{ item.out_of }}</b>
+      <div class="breakdown-track"><i style="width:{% widthratio item.earned item.out_of 100 %}%"></i></div>
+      {% if item.reason %}<div class="breakdown-reason">{{ item.reason }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if report.ats_breakdown.recommendations %}
+<div class="surface-card report-section" style="margin-bottom:16px;">
+  <div class="card-heading">
+    <div>
+      <span class="section-kicker">NEXT IMPROVEMENTS</span>
+      <h2>Specific Recommendations</h2>
+    </div>
+  </div>
+  <div class="check-results">
+    {% for rec in report.ats_breakdown.recommendations %}
+    <div><span class="check-bullet">→</span><span>{{ rec }}</span></div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="surface-card report-section" style="margin-bottom:16px;">
+  <div class="card-heading">
+    <div>
+      <span class="section-kicker">CHECKLIST</span>
+      <h2>Resume Health Signals</h2>
+      <p>Verify these extracted signals against your original document.</p>
+    </div>
+  </div>
+  <div class="check-results">
+    {% for item in report.ats_feedback %}
+    <div>
+      {% if '⚠' in item %}
+        <span class="check-bullet warn">!</span><span>{{ item|cut:'⚠ ' }}</span>
+      {% else %}
+        <span class="check-bullet">✓</span><span>{{ item|cut:'✓ ' }}</span>
+      {% endif %}
+    </div>
+    {% empty %}
+    <p class="muted">No checklist feedback available.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="surface-card report-section">
+  <div class="card-heading"><div><span class="section-kicker">NEXT STEPS</span><h2>Refine your resume</h2></div></div>
+  <div class="quick-grid">
+    <a class="quick-action" href="{% url 'parser_report' %}"><span class="quick-icon blue">▤</span><span><b>Review Extracted Details</b><small>Verify name, links, skills, and sections</small></span><i>→</i></a>
+    <a class="quick-action" href="{% url 'improve' %}"><span class="quick-icon violet">✧</span><span><b>Open Resume Improver</b><small>Clean formatting &amp; export PDF/DOCX</small></span><i>→</i></a>
+  </div>
+</div>
+{% endblock %}

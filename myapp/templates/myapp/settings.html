@@ -1,0 +1,59 @@
+{% extends 'myapp/base.html' %}
+{% block title %}Privacy & Settings | ResumeIQ{% endblock %}
+{% block breadcrumb %}Privacy & Settings{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <div>
+    <div class="eyebrow">WORKSPACE PREFERENCES <span class="eyebrow-line"></span></div>
+    <h1 class="page-title">Privacy &amp; Settings</h1>
+    <p class="page-subtitle">Manage the analysis history and job descriptions saved in your current browser session.</p>
+  </div>
+</div>
+
+<div class="settings-grid">
+  <section class="surface-card settings-card">
+    <div class="settings-icon blue">⌑</div>
+    <div style="flex:1;">
+      <h2>Browser-Based Workspace</h2>
+      <p>ResumeIQ works without user registration. Reports are linked to your current browser session, and original uploaded files are never stored on disk.</p>
+      <div class="setting-stat"><span>Saved analyses in this session</span><b>{{ analysis_count }}</b></div>
+      <div class="setting-stat"><span>Saved job descriptions</span><b>{{ saved_job_count }}</b></div>
+    </div>
+  </section>
+
+  <section class="surface-card settings-card">
+    <div class="settings-icon amber">▤</div>
+    <div>
+      <h2>Clear Analysis History</h2>
+      <p>Permanently remove all saved analysis reports and cached drafts for this browser session.</p>
+      <form method="post" onsubmit="return confirm('Delete all analysis history saved for this browser session?')">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="clear_history">
+        <button class="btn btn-danger" type="submit">Clear Analysis History</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="surface-card settings-card">
+    <div class="settings-icon violet">▧</div>
+    <div>
+      <h2>Clear Job Library</h2>
+      <p>Remove all job descriptions saved in your browser session library.</p>
+      <form method="post" onsubmit="return confirm('Clear all saved job descriptions?')">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="clear_jobs">
+        <button class="btn btn-outline" type="submit">Clear Saved Descriptions</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="surface-card settings-card">
+    <div class="settings-icon green">i</div>
+    <div>
+      <h2>Project Transparency</h2>
+      <p>ResumeIQ is an MCA final-year academic capstone project. Heuristic scores and AI insights are advisory tools and do not represent hiring guarantees.</p>
+      <a class="inline-link" href="{% url 'how_it_works' %}">Read methodology &amp; limitations →</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

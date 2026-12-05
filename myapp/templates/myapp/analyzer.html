@@ -1,0 +1,221 @@
+{% extends 'myapp/base.html' %}
+{% block title %}Resume Analyzer | ResumeIQ{% endblock %}
+{% block breadcrumb %}Resume Analyzer{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <div>
+    <div class="eyebrow">RESUME INTELLIGENCE <span class="eyebrow-line"></span></div>
+    <h1 class="page-title">Analyze your resume.</h1>
+    <p class="page-subtitle">Upload a PDF or DOCX document to evaluate resume health, inspect parsed profile fields, and optionally compare against a job description.</p>
+  </div>
+  <div class="intro-tag"><span class="live-dot"></span> Ready to analyze</div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="analyzer-grid" id="analyzerForm">
+  {% csrf_token %}
+  <div class="analyzer-main">
+    <section class="surface-card form-card">
+      <div class="form-step-head">
+        <span class="step-number">01</span>
+        <div>
+          <h2>Upload your resume</h2>
+          <p>Select a text-based PDF, scanned PDF (if Tesseract OCR is installed), or Word (.docx) file up to 10 MB.</p>
+        </div>
+      </div>
+      <label class="dropzone" for="resume-file" id="dropzone">
+        <input id="resume-file" type="file" name="resume" accept=".pdf,.docx" required>
+        <span class="upload-graphic">↑</span>
+        <b id="upload-title">Drag your resume here or <u>browse files</u></b>
+        <small id="upload-name">Accepted formats: .pdf, .docx · Max 10 MB</small>
+      </label>
+      <div class="warning-box" id="fileClientWarning" style="display:none; margin-top:12px; margin-bottom:0;">
+        <b>Invalid file selection</b>
+        <p id="fileClientWarningText"></p>
+      </div>
+    </section>
+
+    <section class="surface-card form-card">
+      <div class="form-step-head">
+        <span class="step-number">02</span>
+        <div>
+          <h2>Choose an analysis mode</h2>
+          <p>Select a standalone Resume Health Check or compare against a target role.</p>
+        </div>
+      </div>
+      <div class="mode-grid">
+        <label class="mode-tile {% if initial_mode == 'health_check' %}selected{% endif %}">
+          <input type="radio" name="analysis_mode" value="health_check" {% if initial_mode == 'health_check' %}checked{% endif %}>
+          <span class="mode-tile-inner">
+            <span class="mode-symbol green">◉</span>
+            <b>Resume Health Check</b>
+            <small>Evaluate structure, skills, projects, measurable impact, and readability out of 100.</small>
+            <em>No job description needed</em>
+          </span>
+        </label>
+        <label class="mode-tile {% if initial_mode != 'health_check' %}selected{% endif %}">
+          <input type="radio" name="analysis_mode" value="job_match" {% if initial_mode != 'health_check' %}checked{% endif %}>
+          <span class="mode-tile-inner">
+            <span class="mode-symbol blue">◎</span>
+            <b>Job Match Analysis</b>
+            <small>Compute Resume Health plus keyword coverage, semantic similarity, and skill gaps.</small>
+            <em>Requires job description</em>
+          </span>
+        </label>
+      </div>
+
+      <div class="jd-field" id="jd-field" {% if initial_mode == 'health_check' %}hidden{% endif %}>
+        {% if saved_jobs %}
+        <label for="saved-job-select">Load a saved job description <span>Optional</span></label>
+        <select id="saved-job-select" class="saved-job-select">
+          <option value="">— Paste a new job description —</option>
+          {% for job in saved_jobs %}
+          <option value="{{ forloop.counter0 }}">{{ job.title }}</option>
+          {% endfor %}
+        </select>
+        {% endif %}
+        <label for="job-description">Job description <span>Required for Job Match</span></label>
+        <textarea id="job-description" name="job_description" rows="8" placeholder="Paste the target job description including required skills, technologies, and responsibilities..." {% if initial_mode != 'health_check' %}required{% endif %}></textarea>
+        <div class="field-foot">
+          <span>Tip: Include full technical requirements for accurate keyword and semantic matching.</span>
+          <span id="char-count">0 characters</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="submit-row">
+      <button class="btn btn-primary btn-large" type="submit" id="analyzeButton">Run Analysis <span>→</span></button>
+      <span class="submit-note">Rule-based parsing &amp; scoring always finish even if Gemini AI is temporarily unavailable.</span>
+    </div>
+
+    <div class="processing-panel" id="processingPanel" hidden>
+      <span class="spinner"></span>
+      <div>
+        <b>Analyzing your resume…</b>
+        <small>Extracting text, calculating Resume Health, running Job Match (if selected), and requesting AI insights.</small>
+      </div>
+    </div>
+  </div>
+
+  <aside class="analyzer-aside">
+    <section class="surface-card aside-section">
+      <span class="section-kicker">INCLUDED IN YOUR REPORT</span>
+      <h3>What ResumeIQ checks</h3>
+      <ul class="check-list">
+        <li><span>✓</span> Contact info &amp; clickable hyperlinks</li>
+        <li><span>✓</span> Technical skills &amp; section structure</li>
+        <li><span>✓</span> Academic projects &amp; training evidence</li>
+        <li><span>✓</span> 100-point Resume Health breakdown</li>
+        <li><span>✓</span> Matched vs. missing role skills</li>
+        <li><span>✓</span> AI career insights (with fallback)</li>
+      </ul>
+    </section>
+    <section class="privacy-card">
+      <span class="privacy-icon">⌑</span>
+      <b>Private browser session</b>
+      <p>Uploaded files are processed in memory and not stored on disk. Reports are saved only to this browser session.</p>
+      <a href="{% url 'workspace_settings' %}">Manage privacy &amp; history →</a>
+    </section>
+    <div class="format-note">
+      <b>Supported documents</b>
+      <span><i>PDF</i> Selectable text &amp; hyperlinks</span>
+      <span><i>DOCX</i> Paragraphs, tables &amp; headers</span>
+      <small>Scanned PDF OCR uses Tesseract when installed; otherwise ResumeIQ flags scanned pages cleanly.</small>
+    </div>
+  </aside>
+</form>
+{% endblock %}
+
+{% block scripts %}
+{{ saved_jobs|json_script:'saved-jobs-data' }}
+<script>
+const input = document.getElementById('resume-file');
+const zone = document.getElementById('dropzone');
+const warnBox = document.getElementById('fileClientWarning');
+const warnText = document.getElementById('fileClientWarningText');
+const maxBytes = 10 * 1024 * 1024;
+
+function validateSelectedFile(file) {
+  if (!file) return true;
+  const name = (file.name || '').toLowerCase();
+  if (!name.endsWith('.pdf') && !name.endsWith('.docx')) {
+    warnText.textContent = 'Unsupported format. Please select a .pdf or .docx file.';
+    warnBox.style.display = 'block';
+    return false;
+  }
+  if (file.size === 0) {
+    warnText.textContent = 'The selected file is empty (0 bytes).';
+    warnBox.style.display = 'block';
+    return false;
+  }
+  if (file.size > maxBytes) {
+    warnText.textContent = 'This file exceeds the 10 MB upload limit. Please select a smaller file.';
+    warnBox.style.display = 'block';
+    return false;
+  }
+  warnBox.style.display = 'none';
+  return true;
+}
+
+input.addEventListener('change', () => {
+  const f = input.files[0];
+  if (f) {
+    document.getElementById('upload-title').textContent = f.name;
+    document.getElementById('upload-name').textContent = (f.size / 1024 / 1024).toFixed(2) + ' MB · Ready to upload';
+    validateSelectedFile(f);
+  }
+});
+
+['dragenter', 'dragover'].forEach(evt =>
+  zone.addEventListener(evt, ev => { ev.preventDefault(); zone.classList.add('dragover'); })
+);
+['dragleave', 'drop'].forEach(evt =>
+  zone.addEventListener(evt, ev => { ev.preventDefault(); zone.classList.remove('dragover'); })
+);
+zone.addEventListener('drop', ev => {
+  if (ev.dataTransfer.files.length) {
+    input.files = ev.dataTransfer.files;
+    input.dispatchEvent(new Event('change'));
+  }
+});
+
+function syncModeUI() {
+  const checked = document.querySelector('[name="analysis_mode"]:checked');
+  const match = checked && checked.value === 'job_match';
+  document.getElementById('jd-field').hidden = !match;
+  document.getElementById('job-description').required = match;
+  document.querySelectorAll('.mode-tile').forEach(t => t.classList.toggle('selected', t.querySelector('input').checked));
+}
+
+document.querySelectorAll('input[name="analysis_mode"]').forEach(r => r.addEventListener('change', syncModeUI));
+syncModeUI();
+
+const jd = document.getElementById('job-description');
+jd.addEventListener('input', () => {
+  document.getElementById('char-count').textContent = jd.value.length + ' characters';
+});
+
+const savedJobsEl = document.getElementById('saved-jobs-data');
+const savedJobs = savedJobsEl ? JSON.parse(savedJobsEl.textContent) : [];
+const savedSelect = document.getElementById('saved-job-select');
+if (savedSelect) {
+  savedSelect.addEventListener('change', () => {
+    const item = savedJobs[Number(savedSelect.value)];
+    if (savedSelect.value !== '' && item) {
+      jd.value = item.description;
+      jd.dispatchEvent(new Event('input'));
+    }
+  });
+}
+
+document.getElementById('analyzerForm').addEventListener('submit', ev => {
+  const f = input.files[0];
+  if (f && !validateSelectedFile(f)) {
+    ev.preventDefault();
+    return;
+  }
+  document.getElementById('analyzeButton').disabled = true;
+  document.getElementById('analyzeButton').innerHTML = '<span class="spinner small"></span> Analyzing…';
+  document.getElementById('processingPanel').hidden = false;
+});
+</script>
+{% endblock %}

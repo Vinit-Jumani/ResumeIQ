@@ -1,0 +1,92 @@
+{% extends 'myapp/base.html' %}
+{% block title %}Resume Parser | ResumeIQ{% endblock %}
+{% block breadcrumb %}Resume Parser{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <div>
+    <div class="eyebrow">STRUCTURED EXTRACTION <span class="eyebrow-line"></span></div>
+    <h1 class="page-title">Resume Parser</h1>
+    <p class="page-subtitle">Inspect the structured fields, hyperlinks, and sections extracted from your latest analyzed resume.</p>
+  </div>
+  <a class="btn btn-outline" href="{% url 'analyzer' %}">Analyze Another</a>
+</div>
+
+<div class="surface-card parser-summary">
+  <span class="file-icon">CV</span>
+  <div>
+    <b>{{ report.filename|default:'Uploaded Resume' }}</b>
+    <small>Latest parsed profile preview · {{ data.skills|length }} skills · {{ data.links|length }} hyperlinks</small>
+  </div>
+  <span class="type-pill type-green">Parsed</span>
+</div>
+
+<div class="parser-grid">
+  <section class="surface-card parser-card">
+    <div class="card-heading"><div><span class="section-kicker">PERSONAL INFORMATION</span><h2>Contact Profile</h2></div></div>
+    <div class="detail-grid">
+      <div><small>Full name</small><b>{{ data.name|default:'Not detected' }}</b></div>
+      <div><small>Email address</small><b>{{ data.email|default:'Not detected' }}</b></div>
+      <div><small>Phone number</small><b>{{ data.phone|default:'Not detected' }}</b></div>
+      <div><small>Location</small><b>{{ data.location|default:'Not detected' }}</b></div>
+      <div><small>LinkedIn</small><b>{{ data.linkedin|default:'Not detected' }}</b></div>
+      <div><small>GitHub</small><b>{{ data.github|default:'Not detected' }}</b></div>
+      <div><small>Portfolio / Website</small><b>{{ data.website|default:'Not detected' }}</b></div>
+    </div>
+    {% if data.links %}
+    <div class="parser-section">
+      <b>All Extracted Links</b>
+      {% for link in data.links %}
+      <p><a class="inline-link" href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label|default:link.url }}</a> — {{ link.url }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="surface-card parser-card">
+    <div class="card-heading"><div><span class="section-kicker">CAREER PROFILE</span><h2>Detected Sections</h2></div></div>
+    <div class="parser-section" style="margin-top:0; padding-top:0; border-top:0;">
+      <b>Professional Summary</b>
+      {% for line in data.summary %}
+        <p>{{ line }}</p>
+      {% empty %}
+        <p class="muted">No summary detected by the current parser.</p>
+      {% endfor %}
+    </div>
+    <div class="parser-section">
+      <b>Education</b>
+      {% for item in data.education %}<p>{{ item }}</p>{% empty %}<p class="muted">No education details detected.</p>{% endfor %}
+    </div>
+    <div class="parser-section">
+      <b>Experience &amp; Training</b>
+      {% for item in data.experience %}<p>{{ item }}</p>{% empty %}<p class="muted">No experience or training details detected.</p>{% endfor %}
+    </div>
+    <div class="parser-section">
+      <b>Projects</b>
+      {% for item in data.projects %}<p>{{ item }}</p>{% empty %}<p class="muted">No project details detected.</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="surface-card parser-card">
+    <div class="card-heading">
+      <div><span class="section-kicker">SKILLS &amp; CREDENTIALS</span><h2>Detected Capabilities</h2></div>
+      <span class="record-count">{{ data.skills|length }} skills</span>
+    </div>
+    <div class="chips">
+      {% for skill in data.skills %}<span class="skill-chip">{{ skill }}</span>{% empty %}<span class="muted">No skills from the current dictionary were found.</span>{% endfor %}
+    </div>
+    <div class="parser-section">
+      <b>Certifications</b>
+      {% for item in data.certifications %}<p>{{ item }}</p>{% empty %}<p class="muted">No certifications detected.</p>{% endfor %}
+    </div>
+    <div class="parser-section">
+      <b>Languages</b>
+      <p>{{ data.languages|join:', '|default:'Not detected' }}</p>
+    </div>
+  </section>
+</div>
+
+<div class="bottom-info">
+  <span class="info-icon">i</span>
+  <span><b>Automatic extraction note</b>The parser reads PDF/DOCX text, tables, headers/footers, and hyperlink annotations. Multi-column layouts or scanned documents without OCR should always be verified manually.</span>
+</div>
+{% endblock %}
